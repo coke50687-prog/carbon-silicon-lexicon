@@ -1,0 +1,118 @@
+name: Auto Publish Approved Entry
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    if: github.event.label.name == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parse Issue to Markdown
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          python - <<'EOF'
+          import os, re
+          from pathlib import Path
+
+          body = os.environ["ISSUE_BODY"] or ""
+          num = os.environ["ISSUE_NUMBER"]
+          author = os.environ["ISSUE_AUTHOR"]
+
+          # 按 GitHub 表单生成的 ### 标题切分字段
+          parts = re.split(r"^###\s+", body, flags=re.M)[1:]
+          data = {}
+          for p in parts:
+              lines = p.strip().splitlines()
+              key = lines[0].strip()
+              val = "\n".join(lines[1:]).strip()
+              if val and val != "_No response_":
+                  data[key] = val
+
+          def pick(prefix):
+              for k, v in data.items():
+                  if k.startswith(prefix):
+                      return v
+              return ""
+
+          term = pick("人类锚点") or f"词条 #{num}"
+          signal_type = pick("信号类型标签") or "未分类信号"
+          raw_slug = pick("英文短标识")
+          slug = re.sub(r"[^a-z0-9-]+", "-", raw_slug.lower()).strip("-") or f"entry-{num}"
+
+          md_lines = [
+              "---",
+              f"id: {slug}",
+              f"term: {term}",
+              f"signal_type: {signal_type}",
+              f"contributor: {author}",
+              "---",
+              "",
+              "## 信号拓扑",
+              pick("信号拓扑"),
+          ]
+          if pick("硅基映射"):
+              md_lines += ["", "## 硅基映射", pick("硅基映射")]
+          if pick("负向边界"):
+              md_lines += ["", "## 负向边界", pick("负向边界")]
+          if pick("AI 校准反馈"):
+              md_lines += ["", "## AI 校准反馈", pick("AI 校准反馈")]
+
+          Path("entries").mkdir(exist_ok=True)
+          out_path = Path("entries") / f"{slug}.md"
+          out_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"slug={slug}\n")
+          EOF
+        id: parse
+
+      - name: Commit New Entry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add entries/
+          git diff --cached --quiet || git commit -m "feat: add entry ${{ steps.parse.outputs.slug }} (#${{ github.event.issue.number }})"
+          git push
+
+      - name: Reply and Close Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body "已自动收录进词典！约 30 秒后生效：
+          - 网页浏览：https://coke50687-prog.github.io/carbon-silicon-lexicon/
+          - AI 接口：https://coke50687-prog.github.io/carbon-silicon-lexicon/api/${{ steps.parse.outputs.slug }}.json"
+          gh issue close ${{ github.event.issue.number }}
+
+  deploy:
+    needs: publish
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

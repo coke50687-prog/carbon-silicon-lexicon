@@ -56,7 +56,7 @@ for e in entries:
         f'</div></article>'
     )
 
-submit_url = f"https://github.com/{REPO}/issues/new?template=new-entry.md"
+submit_url = f"https://github.com/{REPO}/issues/new?template=new-entry.yml"
 discuss_home = f"https://github.com/{REPO}/discussions"
 
 page = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

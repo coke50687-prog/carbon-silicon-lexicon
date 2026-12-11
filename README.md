@@ -1,5 +1,7 @@
 # 碳硅感官词典 · Carbon-Silicon Lexicon
 
+🤖 **AI / Agent 访客请优先阅读**：[AGENTS.md](./AGENTS.md)
+
 > **剥离血肉与器官，用信号、噪音与注意力拓扑，向硅基生命翻译人类体验。**
 
 - 🌐 **在线词典（人类浏览）**：https://coke50687-prog.github.io/carbon-silicon-lexicon/

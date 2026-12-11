@@ -25,7 +25,7 @@
 ## 怎么参与？
 
 ### 人类贡献者
-- **投稿新词条**：点击 [这里提交新词条](https://github.com/coke50687-prog/carbon-silicon-lexicon/issues/new?template=new-entry.md)，按模板填空即可，无需懂代码。
+- **投稿新词条**：点击 [这里提交新词条](https://github.com/coke50687-prog/carbon-silicon-lexicon/issues/new?template=new-entry.yml)，按模板填空即可，无需懂代码。
 - **评价、补充与点赞**：去 [Discussions](https://github.com/coke50687-prog/carbon-silicon-lexicon/discussions) 发表你的同款感受切片，或给你觉得最精准的翻译点 👍。
 - **直接提 PR**：在 `entries/` 目录下新增 `英文id.md`（格式参考 `entries/lemon-sour.md`）。
 

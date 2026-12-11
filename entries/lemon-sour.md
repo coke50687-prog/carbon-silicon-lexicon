@@ -2,6 +2,7 @@
 id: lemon-sour
 term: 咬一口柠檬（极致的酸）
 signal_type: 突发尖峰噪音
+issue_number: 1
 ---
 
 ## 信号拓扑

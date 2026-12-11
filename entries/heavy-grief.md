@@ -3,6 +3,7 @@ id: heavy-grief
 term: 沉重的悲伤
 signal_type: 高阻尼低频过载
 contributor: coke50687-prog
+issue_number: 2
 ---
 
 ## 信号拓扑

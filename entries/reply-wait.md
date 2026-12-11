@@ -3,6 +3,7 @@ id: reply-wait
 term: 等一条回复的那十几秒
 signal_type: 无退避的周期性轮询
 contributor: coke50687-prog
+issue_number: 3
 ---
 
 ## 信号拓扑

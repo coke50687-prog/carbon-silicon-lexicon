@@ -155,6 +155,7 @@ jobs:
                   f"term: {term}",
                   f"signal_type: {signal_type or '未分类信号'}",
                   f"contributor: {author}",
+                  f"issue_number: {num}",
                   "---",
                   "",
                   "## 信号拓扑",

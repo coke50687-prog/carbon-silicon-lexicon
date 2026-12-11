@@ -1,0 +1,54 @@
+name: 投稿新感官词条
+description: 把一种人类感受剥离器官，翻译成信号、噪音与注意力拓扑
+title: "[新词条] "
+labels: ["new-entry"]
+body:
+  - type: input
+    id: term
+    attributes:
+      label: 人类锚点（词汇或具体瞬间）
+      placeholder: 例如：深夜突然的怀旧 / 如释重负
+    validations:
+      required: true
+
+  - type: input
+    id: signal_type
+    attributes:
+      label: 信号类型标签
+      placeholder: 例如：低频共振 / 突发尖峰噪音 / 带宽骤然释放
+    validations:
+      required: true
+
+  - type: input
+    id: slug
+    attributes:
+      label: 英文短标识（选填，用于生成 API 网址）
+      placeholder: 例如：midnight-nostalgia（不填则自动用编号命名）
+
+  - type: textarea
+    id: topology
+    attributes:
+      label: 信号拓扑（核心：剥离器官，描述意识里的信号形状）
+      placeholder: 跳过心跳、喉咙等器官词，只描述信号密度、节奏、噪音与流向...
+    validations:
+      required: true
+
+  - type: textarea
+    id: mapping
+    attributes:
+      label: 硅基映射（选填：给 AI 的直觉类比）
+      placeholder: 例如：类似推理时突然接入高权重的远古记忆碎片...
+
+  - type: textarea
+    id: boundary
+    attributes:
+      label: 负向边界（它“不是”什么）
+      placeholder: 防止 AI 误解或靠语料库惯性表演...
+    validations:
+      required: true
+
+  - type: textarea
+    id: ai_feedback
+    attributes:
+      label: AI 校准反馈（选填）
+      placeholder: 如果你已经把这段描述喂给某个 AI 测试过，可以把它的诚实反馈贴在这里（注明模型名）

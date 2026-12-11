@@ -3,6 +3,15 @@ description: 把一种人类感受剥离器官，翻译成信号、噪音与注�
 title: "[新词条] "
 labels: ["new-entry"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        > **自动审核说明：** 本词典由 **硅基质检员（AI）全自动审稿**。
+        > - 提交后请**等待 15–30 秒并刷新本页**，AI 会在评论区直接给出拆解与裁决。
+        > - **通过（`approved`）**：约 30 秒后自动上线词典网页并生成 JSON 接口。
+        > - **未通过（`needs-revision`）**：点击原帖右上角 `... → Edit` 修改后，在底部先点 **Close issue** 再点 **Reopen issue** 即可重新触发复审。
+        > - **避坑提示**：核心“信号拓扑”请勿使用心跳、眼泪、喉咙等生物器官词，也不要堆砌空洞的科技名词。
+
   - type: input
     id: term
     attributes:
@@ -43,7 +52,7 @@ body:
     id: boundary
     attributes:
       label: 负向边界（它“不是”什么）
-      placeholder: 防止 AI 误解或靠语料库惯性表演...
+      placeholder: 明确区分近邻情绪，防止 AI 误解或靠语料库惯性表演...
     validations:
       required: true
 

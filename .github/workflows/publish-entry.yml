@@ -31,7 +31,7 @@ jobs:
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
         run: |
           python - <<'EOF'
-          import os, re, json, urllib.request, urllib.error
+          import os, re, json, subprocess
           from pathlib import Path
 
           body = (os.environ.get("ISSUE_BODY") or "").strip()
@@ -103,47 +103,59 @@ jobs:
           负向边界：{boundary}
           </untrusted_draft>"""
 
-          payload = {
-              "model": "openai/gpt-4o-mini",
-              "temperature": 0.2,
-              "messages": [
-                  {"role": "system", "content": system_prompt},
-                  {"role": "user", "content": draft_text}
+          # 4. 使用 curl 锁死 POST，并支持双通道自动切换
+          endpoints = [
+              (
+                  "https://models.github.ai/inference/chat/completions",
+                  "openai/gpt-4o-mini",
+                  ["-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28"]
+              ),
+              (
+                  "https://models.inference.ai.azure.com/chat/completions",
+                  "gpt-4o-mini",
+                  ["-H", "Accept: application/json"]
+              ),
+          ]
+
+          result = None
+          errors = []
+          for url, model_name, extra_headers in endpoints:
+              payload = {
+                  "model": model_name,
+                  "temperature": 0.2,
+                  "messages": [
+                      {"role": "system", "content": system_prompt},
+                      {"role": "user", "content": draft_text}
+                  ]
+              }
+              cmd = [
+                  "curl", "-sS", "-L", "-X", "POST", url,
+                  "-H", f"Authorization: Bearer {os.environ['GH_TOKEN']}",
+                  "-H", "Content-Type: application/json",
+                  *extra_headers,
+                  "-w", "\n__HTTP_CODE__:%{http_code}",
+                  "-d", json.dumps(payload, ensure_ascii=False)
               ]
-          }
+              proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+              out = proc.stdout or ""
+              if "\n__HTTP_CODE__:" in out:
+                  resp_body, code = out.rsplit("\n__HTTP_CODE__:", 1)
+              else:
+                  resp_body, code = out, "unknown"
+              resp_body = resp_body.strip()
+              try:
+                  res_data = json.loads(resp_body)
+                  raw_content = (res_data.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
+                  m_json = re.search(r"\{.*\}", raw_content, re.S)
+                  if not m_json:
+                      raise ValueError(f"无 JSON 内容: {raw_content[:150]}")
+                  result = json.loads(m_json.group(0))
+                  break
+              except Exception as e:
+                  errors.append(f"- `{url}` (HTTP {code.strip()}): `{e}` | 返回: `{resp_body[:200]}`")
 
-          req = urllib.request.Request(
-              "https://models.github.ai/inference/chat/completions",
-              data=json.dumps(payload).encode("utf-8"),
-              headers={
-                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
-                  "Content-Type": "application/json",
-                  "Accept": "application/vnd.github+json",
-                  "X-GitHub-Api-Version": "2022-11-28",
-                  "User-Agent": "carbon-silicon-lexicon-bot"
-              },
-              method="POST"
-          )
-
-          raw_resp_text = ""
-          try:
-              with urllib.request.urlopen(req, timeout=45) as resp:
-                  status_code = resp.status
-                  raw_resp_text = resp.read().decode("utf-8", errors="replace").strip()
-              if not raw_resp_text:
-                  raise ValueError(f"HTTP {status_code} 返回内容为空")
-              res_data = json.loads(raw_resp_text)
-              raw_content = (res_data.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
-              m_json = re.search(r"\{.*\}", raw_content, re.S)
-              if not m_json:
-                  raise ValueError(f"模型未返回 JSON：{raw_content[:200]}")
-              result = json.loads(m_json.group(0))
-          except urllib.error.HTTPError as e:
-              err_body = e.read().decode("utf-8", errors="replace")[:300]
-              finish("ERROR", f"### 硅基质检员暂时离线\nHTTP {e.code} 错误：\n```\n{err_body}\n```")
-          except Exception as e:
-              snippet = raw_resp_text[:300] if raw_resp_text else "（空）"
-              finish("ERROR", f"### 硅基质检员暂时离线\n解析失败：`{e}`\n\n接口原始返回片段：\n```\n{snippet}\n```")
+          if result is None:
+              finish("ERROR", "### 硅基质检员暂时离线\n双通道均未成功：\n" + "\n".join(errors))
 
           verdict = str(result.get("verdict", "REJECT")).upper()
           critique = result.get("critique", "未提供详细评语。")
